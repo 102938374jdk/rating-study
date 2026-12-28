@@ -40,7 +40,7 @@ document.onkeydown = e => { if ($("p3").hidden || /INPUT|BUTTON|SUMMARY/.test(e.
 (async () => {
   if (!INV || !DB) { $("hi").textContent = "請用邀請訊息裡的連結打開"; $("himsg").textContent = "這個網址少了邀請碼，不能作答。"; $("wd0").hidden = true; return; }
   try { A = JSON.parse(localStorage.getItem(KEY)) || A; A.r = A.r || {}; } catch {}
-  try { Q = await api(`/q/${INV}`); } catch { $("hi").textContent = "現在連不上"; $("himsg").textContent = "請確認網路後重新整理。你的進度不會不見。"; return; }
+  try { Q = await api(`/q/${INV}`).catch(e => { if (e.message === "401") return null; throw e; }); } catch { $("hi").textContent = "現在連不上"; $("himsg").textContent = "請確認網路後重新整理。你的進度不會不見。"; return; }
   if (!Array.isArray(Q) || !Q.length) { $("hi").textContent = "目前沒有開放作答"; $("himsg").textContent = "可能還沒開始，或已經結束。請問傳連結給你的人。"; return; }
   if (A.sent) fin(); else if (A.v === VER) { i = first(); page(3, 2); show(); } else page(1, 0);
 })();
