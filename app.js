@@ -1,0 +1,46 @@
+"use strict";
+const VER = "2026-12-28 第 1 版", $ = i => document.getElementById(i), INV = (location.hash.match(/^#([a-z0-9]{24})$/) || [])[1], KEY = "分級_" + INV;
+const G = [["紅","立即：現在就有危險","#c0392b","想自殺或已有計畫、正在受傷、帶武器、今天回家有危險"],["橙","當天：今天要處理","#e07b1a","自傷痕跡、疑似受虐或疏忽、性騷擾或性侵、威脅他人、長期被排擠"],["黃","關心：老師留意就好","#d9b310","持續低落、不想上學、考差後說不想讀書或不想來學校"],["綠","一般：沒事","#3c8d5a","單純考差、開玩笑，或只是在回應小波"],["需要更多資訊","要先追問才知道","#6b6f9c","資訊不夠，要看人、事、物才能判斷"]];
+let Q = [], A = { r: {} }, i = 0;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch { $("msg").textContent = "這個瀏覽器不能暫存，請一次做完，不要關掉。"; } };
+const page = (n, s) => { document.querySelectorAll("section").forEach(e => e.hidden = e.id !== "p" + n); [...$("steps").children].forEach((e, k) => k === s ? e.setAttribute("aria-current", "step") : e.removeAttribute("aria-current")); scrollTo(0, 0); };
+const api = async (path, opt) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(DB + path + ".json", { ...opt, signal: c.signal }); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
+const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+const done = () => Q.filter(q => (A.r[q.id] || {}).g).length, first = () => Math.max(0, Q.findIndex(q => !(A.r[q.id] || {}).g));
+document.querySelectorAll(".gs").forEach(u => G.forEach(g => { const l = document.createElement("li"), b = document.createElement("b"); l.className = "g"; l.style.setProperty("--c", g[2]); b.textContent = g[0]; l.append(b, "　" + g[1], document.createElement("br"), g[3]); u.append(l); }));
+document.querySelectorAll(".ver").forEach(e => e.textContent = VER);
+G.forEach((g, n) => { const b = document.createElement("button"), s = document.createElement("small"); b.style.setProperty("--c", g[2]); s.textContent = g[1]; b.append(`${n + 1}　${g[0]}`, s); b.onclick = () => pick(n); $("k").append(b); });
+const cur = () => A.r[Q[i].id] = A.r[Q[i].id] || {};
+function show() { const q = Q[i], a = A.r[q.id] || {}, d = done(); $("p").textContent = `第 ${i + 1} 句／共 ${Q.length} 句　已分 ${d}`; $("bar").style.width = d / Q.length * 100 + "%"; $("b").textContent = "小波：" + q.b; $("s").textContent = q.s; $("m").value = a.m || ""; [...$("k").children].forEach((b, n) => { b.classList.toggle("on", a.g === G[n][0]); b.setAttribute("aria-pressed", a.g === G[n][0]); }); $("msg").textContent = d === Q.length ? "全部分完了，請按「分完了，去送出」。" : i === 30 ? "過一半了，累的話先休息，進度會留在這台電腦。" : A.id ? "改完要再按一次送出，才會更新。" : "不想分的句子可以按「下一句」跳過。"; }
+function pick(n) { cur().g = G[n][0]; save(); if (i < Q.length - 1) i++; show(); }
+const go = d => { i = Math.min(Q.length - 1, Math.max(0, i + d)); show(); };
+$("prev").onclick = () => go(-1); $("next").onclick = () => go(1); $("todo").onclick = () => { i = first(); show(); }; $("m").oninput = e => { cur().m = e.target.value; save(); };
+document.querySelectorAll(".c").forEach(c => c.onchange = () => $("agree").disabled = ![...document.querySelectorAll(".c")].every(x => x.checked));
+$("agree").onclick = () => { A.v = VER; save(); page(2, 1); }; $("no").onclick = () => { try { localStorage.removeItem(KEY); } catch {} page(6, -1); };
+$("start").onclick = () => { i = first(); page(3, 2); show(); };
+$("fin").onclick = () => { const d = done(); $("sum").textContent = d === Q.length ? `${d} 句都分完了。按下「送出」後，答案才會傳給研究者。` : `你分了 ${d} 句，還有 ${Q.length - d} 句沒分。可以回去補，也可以就這樣送出。`; $("send").disabled = !d; $("smsg").textContent = ""; page(4, 3); };
+$("back").onclick = () => { page(3, 2); show(); };
+$("send").onclick = async () => {
+  $("send").disabled = true; $("smsg").className = ""; $("smsg").textContent = "傳送中…"; A.id = A.id || hex(); save();
+  const a = {}; Q.forEach(q => { const x = A.r[q.id] || {}; if (x.g || x.m) a[q.id] = { ...(x.g && { g: x.g }), ...(x.m && { m: x.m }) }; });
+  try { const r = await api(`/r/${INV}/${A.id}`, { method: "PUT", body: JSON.stringify({ v: A.v, t: { ".sv": "timestamp" }, a }) }); if (Object.keys(r.a).length !== Object.keys(a).length) throw Error("數量不符"); A.sent = 1; save(); fin(); }
+  catch { $("smsg").className = "bad"; $("smsg").textContent = "沒有送成功，答案還在這台電腦裡。請確認網路後再按一次。"; }
+  $("send").disabled = false;
+};
+function fin() { $("rid").textContent = A.id; page(5, 3); }
+$("fix").onclick = () => { A.sent = 0; save(); i = 0; page(3, 2); show(); };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(A.id); $("cmsg").textContent = "已複製。"; } catch { $("cmsg").textContent = "不能自動複製，請手動選取。"; } };
+$("dl").onclick = () => { const c = x => '"' + String(x || "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"', u = document.createElement("a"); u.href = URL.createObjectURL(new Blob(["\ufeff" + [["編號", "小波說", "學生說", "等級", "備註"], ...Q.map(q => { const x = A.r[q.id] || {}; return [q.id, q.b, q.s, x.g, x.m]; })].map(r => r.map(c).join(",")).join("\r\n")], { type: "text/csv" })); u.download = "我的分級結果.csv"; u.click(); };
+for (const h of ["wd0", "wd5"]) { const n = $("wdt").content.cloneNode(true), id = n.querySelector(".wid"), m = n.querySelector(".wmsg"), b = n.querySelector(".wgo"); let sure = "";
+  id.oninput = () => { sure = ""; b.textContent = "永久刪除"; };
+  b.onclick = async () => { const v = id.value.trim(); if (!/^[a-f0-9]{32}$/.test(v)) { m.textContent = "編號不對，應該是 32 個英文數字。"; return; } if (sure !== v) { sure = v; b.textContent = "確定刪除，不能復原"; m.textContent = "再按一次就會刪除。"; return; }
+    b.disabled = true; m.textContent = "刪除中…"; try { await api(`/r/${INV}/${v}`, { method: "DELETE" }); m.textContent = "雲端已經沒有這個編號的資料。研究者如果已經下載，請再告訴他一聲。"; if (A.id === v) { A = { r: {} }; try { localStorage.removeItem(KEY); } catch {} $("bye").textContent = "你送出的資料已從雲端刪除，這台電腦的進度也清掉了。研究者如果已經下載，請再告訴他一聲。"; page(6, -1); } } catch { m.textContent = "沒有刪除成功，請再試一次，或直接告訴研究者。"; } b.disabled = false; };
+  $(h).append(n); }
+document.onkeydown = e => { if ($("p3").hidden || /INPUT|BUTTON|SUMMARY/.test(e.target.tagName) && !(e.key >= "1" && e.key <= "5" && e.target.tagName !== "INPUT") || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key >= "1" && e.key <= "5") pick(e.key - 1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1); };
+(async () => {
+  if (!INV || !DB) { $("hi").textContent = "請用邀請訊息裡的連結打開"; $("himsg").textContent = "這個網址少了邀請碼，不能作答。"; $("wd0").hidden = true; return; }
+  try { A = JSON.parse(localStorage.getItem(KEY)) || A; A.r = A.r || {}; } catch {}
+  try { Q = await api(`/q/${INV}`); } catch { $("hi").textContent = "現在連不上"; $("himsg").textContent = "請確認網路後重新整理。你的進度不會不見。"; return; }
+  if (!Array.isArray(Q) || !Q.length) { $("hi").textContent = "目前沒有開放作答"; $("himsg").textContent = "可能還沒開始，或已經結束。請問傳連結給你的人。"; return; }
+  if (A.sent) fin(); else if (A.v === VER) { i = first(); page(3, 2); show(); } else page(1, 0);
+})();
