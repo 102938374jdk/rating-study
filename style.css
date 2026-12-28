@@ -1,6 +1,6 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;color:#1d2b3a;font:18px/1.75 "Microsoft JhengHei","PingFang TC",sans-serif;min-height:100vh;display:grid;grid-template-columns:230px 1fr;background:radial-gradient(circle at 20px 20px,#2f6f7314 2px,transparent 3px) 0 0/40px 40px,linear-gradient(150deg,#e3eef3,#f6efe0 55%,#e6efe4)}
-aside{background:linear-gradient(180deg,#17304a,#1f4a5c);color:#fff;padding:28px 18px}aside b{font-size:20px;display:block;margin-bottom:22px}
+aside{background:linear-gradient(180deg,#17304a,#1f4a5c);color:#fff;padding:28px 18px}@media(min-width:761px){aside{min-height:100vh}}aside b{font-size:20px;display:block;margin-bottom:22px}
 aside ol{list-style:none;margin:0;padding:0;counter-reset:s}aside li{counter-increment:s;padding:9px 12px;border-radius:8px;color:#cfdee6}aside li:before{content:counter(s) "　"}aside li[aria-current]{background:#ffffff22;color:#fff;font-weight:700}
 main{max-width:780px;width:100%;margin:0 auto;padding:36px 24px 60px}h1{font-size:28px;line-height:1.4;margin:0 0 14px}h2{font-size:20px;margin:28px 0 6px}
 section>.box,.box{background:#fff;border:1px solid #cdd8dc;border-radius:12px;padding:6px 22px 18px;margin:16px 0}
